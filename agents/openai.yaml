@@ -1,0 +1,7 @@
+interface:
+  display_name: "Masters Advisor Skill"
+  short_description: "启动本地硕士项目申请分析网页工具"
+  default_prompt: "Use $masters-advisor-skill to start the Masters Advisor web app and analyze programme fit."
+
+policy:
+  allow_implicit_invocation: true

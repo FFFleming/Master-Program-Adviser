@@ -1,0 +1,26 @@
+[project]
+name = "masters-advisor"
+version = "0.1.0"
+description = "AI-style master's program matching and application planning mock service"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.111",
+    "httpx>=0.27",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.7",
+]
+
+[project.scripts]
+masters-advisor = "masters_advisor.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["masters_advisor*"]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.2",
+    "httpx>=0.27",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

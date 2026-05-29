@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Masters Advisor</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">本地 Mock 服务 · 8040</p>
+          <h1>硕士项目匹配与申请规划</h1>
+          <p class="sub">分析课程内容、个人背景和申请偏好，生成项目匹配与准备建议。</p>
+        </div>
+        <a href="/docs">API 文档</a>
+      </header>
+
+      <nav class="quick-nav" aria-label="页面快捷入口">
+        <a href="#url-section">读取链接</a>
+        <a href="#manual-section">手动添加正文</a>
+        <a href="#program-library">项目库</a>
+      </nav>
+
+      <section class="panel">
+        <h2>匹配依据</h2>
+        <div class="basis-grid">
+          <article><strong>课程方向</strong><span>把项目课程映射到算法、数据、系统、应用、硬件、商业等标签。</span></article>
+          <article><strong>个人背景</strong><span>从专业、课程、项目、技能和目标方向里提取同样的能力标签。</span></article>
+          <article><strong>评分规则</strong><span>基础分 45，标签重合、地区匹配、目标方向、Python、语言成绩会加分。</span></article>
+          <article><strong>风险与计划</strong><span>缺失的项目标签会转成能力差距、申请风险和准备计划。</span></article>
+        </div>
+      </section>
+
+      <section class="grid">
+        <form id="profile-form" class="panel">
+          <h2>个人背景</h2>
+          <label>本科专业<input id="major" /></label>
+          <label>已学课程<textarea id="courses"></textarea></label>
+          <label>项目经历<textarea id="projects"></textarea></label>
+          <label>技能<textarea id="skills"></textarea></label>
+          <label>语言成绩<input id="language" /></label>
+          <label>目标方向<input id="target" /></label>
+          <label>地区偏好<input id="region" /></label>
+          <label>预算偏好<input id="budget" /></label>
+          <button type="submit">生成匹配分析</button>
+        </form>
+
+        <section class="panel">
+          <h2>分析结果</h2>
+          <p id="summary" class="muted">点击左侧按钮后生成。</p>
+          <div id="matches" class="matches"></div>
+        </section>
+      </section>
+
+      <section class="panel" id="url-section">
+        <h2>从专业链接读取</h2>
+        <form id="url-form" class="url-form">
+          <label>专业页面 URL<input id="program-url" placeholder="https://..." /></label>
+          <label>地区<input id="url-region" value="UK" /></label>
+          <button type="submit">读取并加入项目库</button>
+          <p id="url-message" class="muted">系统会依次尝试 httpx、urllib、PowerShell 和 curl 抓取页面正文。遇到浏览器验证时会先询问是否加入占位项目。</p>
+        </form>
+      </section>
+
+      <section class="panel" id="manual-section">
+        <h2>手动添加正文</h2>
+        <form id="manual-form" class="manual-form">
+          <div class="manual-grid">
+            <label>学校<input id="manual-school" placeholder="University College London" required /></label>
+            <label>专业名称<input id="manual-name" placeholder="Integrated Machine Learning Systems MSc" required /></label>
+            <label>地区<input id="manual-region" value="UK" /></label>
+            <label>费用级别
+              <select id="manual-tuition">
+                <option value="medium">medium</option>
+                <option value="high">high</option>
+                <option value="low">low</option>
+              </select>
+            </label>
+          </div>
+          <label>来源 URL<input id="manual-url" placeholder="https://..." /></label>
+          <label>官网正文<textarea id="manual-text" placeholder="把官网课程介绍、模块、申请要求、就业方向等正文粘贴到这里。" required></textarea></label>
+          <button type="submit">解析正文并加入项目库</button>
+          <p id="manual-message" class="muted">适合处理 UCL 这类有浏览器验证、后端无法直接抓取正文的网站。</p>
+        </form>
+      </section>
+
+      <section class="panel" id="program-library">
+        <h2>当前项目库</h2>
+        <div id="programs" class="programs"></div>
+      </section>
+    </main>
+    <script src="/static/app.js?v=10"></script>
+  </body>
+</html>
