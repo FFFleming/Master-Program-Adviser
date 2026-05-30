@@ -1,26 +1,50 @@
 from __future__ import annotations
 
+import json
+import os
+from pathlib import Path
 from uuid import uuid4
 
 from .analyzer import TAG_NAMES, extract_tags
+from .llm import summarize_program_with_llm
 from .schemas import ProgramCreate, ProgramOut
 
 
-class ProgramStore:
-    def __init__(self) -> None:
-        self.programs: dict[str, ProgramOut] = {}
-        self.seed()
+DEFAULT_STORAGE_PATH = Path(__file__).resolve().parents[1] / "data" / "programs.json"
 
-    def add(self, payload: ProgramCreate, program_id: str | None = None) -> ProgramOut:
+
+def default_storage_path() -> Path:
+    configured = os.getenv("MASTERS_ADVISOR_PROGRAM_STORE")
+    if configured:
+        return Path(configured)
+    return DEFAULT_STORAGE_PATH
+
+
+class ProgramStore:
+    def __init__(self, storage_path: str | Path | None = None) -> None:
+        self.storage_path = Path(storage_path) if storage_path else default_storage_path()
+        self.programs: dict[str, ProgramOut] = {}
+        if not self.load():
+            self.seed()
+
+    def add(
+        self,
+        payload: ProgramCreate,
+        program_id: str | None = None,
+        use_llm: bool = False,
+        persist: bool = True,
+    ) -> ProgramOut:
         program_id = program_id or f"program-{uuid4().hex[:8]}"
         text = " ".join([payload.name, payload.courses, payload.requirements, payload.career_focus])
         tags = extract_tags(text)
-        program = ProgramOut(id=program_id, course_tags=tags, summary=make_summary(payload, tags), **payload.model_dump())
+        program = ProgramOut(id=program_id, course_tags=tags, summary=make_summary(payload, tags, use_llm), **payload.model_dump())
         self.programs[program_id] = program
+        if persist:
+            self.save()
         return program
 
-    def replace(self, program_id: str, payload: ProgramCreate) -> ProgramOut:
-        return self.add(payload, program_id=program_id)
+    def replace(self, program_id: str, payload: ProgramCreate, use_llm: bool = False) -> ProgramOut:
+        return self.add(payload, program_id=program_id, use_llm=use_llm)
 
     def find_duplicate(self, payload: ProgramCreate) -> ProgramOut | None:
         incoming_url = normalize(payload.source_url)
@@ -74,7 +98,31 @@ class ProgramStore:
             ),
         ]
         for sample in samples:
-            self.add(sample)
+            self.add(sample, persist=False)
+        self.save()
+
+    def load(self) -> bool:
+        if not self.storage_path.exists():
+            return False
+        try:
+            raw = json.loads(self.storage_path.read_text(encoding="utf-8"))
+            items = raw["programs"] if isinstance(raw, dict) else raw
+            self.programs = {item["id"]: ProgramOut(**item) for item in items}
+        except (OSError, KeyError, TypeError, ValueError):
+            self.programs = {}
+            return False
+        return bool(self.programs)
+
+    def save(self) -> None:
+        self.storage_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "version": 1,
+            "programs": [program.model_dump() for program in self.programs.values()],
+        }
+        temp_path = self.storage_path.with_suffix(f"{self.storage_path.suffix}.tmp")
+        temp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        temp_path.replace(self.storage_path)
+
 
 def normalize(value: str) -> str:
     return " ".join(value.strip().lower().split())
@@ -84,7 +132,7 @@ def program_identity(school: str, name: str) -> str:
     return f"{normalize(school)}::{normalize(name)}"
 
 
-def make_summary(payload: ProgramCreate, tags: list[str]) -> str:
+def make_summary(payload: ProgramCreate, tags: list[str], use_llm: bool = False) -> str:
     labels = "、".join(TAG_NAMES.get(tag, tag) for tag in tags[:3])
     course_part = compact(payload.courses, 120)
     requirement_part = compact(payload.requirements, 90)
@@ -94,7 +142,10 @@ def make_summary(payload: ProgramCreate, tags: list[str]) -> str:
         pieces.append(f"申请要求：{requirement_part}")
     if career_part:
         pieces.append(f"职业导向：{career_part}")
-    return " ".join(pieces)
+    fallback = " ".join(pieces)
+    if not use_llm:
+        return fallback
+    return summarize_program_with_llm(payload, tags, fallback)
 
 
 def compact(text: str, limit: int) -> str:

@@ -3,8 +3,12 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.cache/
 .masters-advisor-server.json
+.env
+.env.local
 
 assets/masters-advisor/.venv/
+assets/masters-advisor/data/
 assets/masters-advisor/*.log
 assets/masters-advisor/masters_advisor.egg-info/

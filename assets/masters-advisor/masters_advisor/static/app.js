@@ -29,9 +29,42 @@ const TAG_LABELS = {
   interdisciplinary: "跨学科 / 综合项目",
 };
 
+const BUDGET_TIERS = [
+  { max: 250000, key: "low", label: "低预算", description: "25 万元以内 / 年" },
+  { max: 400000, key: "medium", label: "中等预算", description: "25-40 万元 / 年" },
+  { max: 600000, key: "high", label: "高预算", description: "40-60 万元 / 年" },
+  { max: Infinity, key: "very_high", label: "超高预算", description: "60 万元以上 / 年" },
+];
+
+function classifyBudget(value) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return BUDGET_TIERS.find((tier) => amount <= tier.max);
+}
+
+function updateBudgetTier() {
+  const tier = classifyBudget($("#budget").value);
+  $("#budget-tier").textContent = tier
+    ? `当前判断：${tier.label}（${tier.description}）`
+    : "请输入年度预算，系统会自动判断预算档位。";
+}
+
 async function loadPrograms() {
   const programs = await api("/api/programs");
   $("#programs").innerHTML = renderProgramLibrary(programs);
+}
+
+async function loadLlmStatus() {
+  try {
+    const status = await api("/api/llm-status");
+    $("#llm-status").textContent = status.enabled
+      ? `DeepSeek 已配置：${status.model}。勾选开关后，本次读取或分析会使用 LLM 增强。`
+      : "DeepSeek 未配置：当前只能使用本地规则引擎。";
+    $("#use-llm").disabled = !status.enabled;
+  } catch {
+    $("#llm-status").textContent = "LLM 状态读取失败，当前按本地规则模式使用。";
+    $("#use-llm").disabled = true;
+  }
 }
 
 function renderProgramLibrary(programs) {
@@ -108,6 +141,7 @@ async function submitProgramUrl({ replaceExisting = false, allowFallback = false
       tuition_level: "medium",
       replace_existing: replaceExisting,
       allow_fallback: allowFallback,
+      use_llm: $("#use-llm").checked,
     }),
   });
 }
@@ -186,6 +220,7 @@ $("#manual-form").addEventListener("submit", async (event) => {
     source_url: $("#manual-url").value,
     text: $("#manual-text").value,
     replace_existing: false,
+    use_llm: $("#use-llm").checked,
   };
 
   try {
@@ -218,18 +253,25 @@ $("#manual-form").addEventListener("submit", async (event) => {
 
 $("#profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const profile = {
+    major: $("#major").value,
+    courses: $("#courses").value,
+    projects: $("#projects").value,
+    skills: $("#skills").value,
+    language_score: $("#language").value,
+    target_direction: $("#target").value,
+    region_preference: $("#region").value,
+    budget_preference: $("#budget").value,
+  };
+  if (Object.values(profile).every((value) => !value.trim())) {
+    $("#summary").textContent = "请输入背景资料";
+    $("#matches").innerHTML = "";
+    return;
+  }
   $("#summary").textContent = "分析中...";
   const payload = {
-    profile: {
-      major: $("#major").value,
-      courses: $("#courses").value,
-      projects: $("#projects").value,
-      skills: $("#skills").value,
-      language_score: $("#language").value,
-      target_direction: $("#target").value,
-      region_preference: $("#region").value,
-      budget_preference: $("#budget").value,
-    },
+    profile,
+    use_llm: $("#use-llm").checked,
   };
   const data = await api("/api/match", { method: "POST", body: JSON.stringify(payload) });
   $("#summary").textContent = data.summary;
@@ -250,3 +292,6 @@ $("#profile-form").addEventListener("submit", async (event) => {
 loadPrograms().catch(() => {
   $("#programs").textContent = "项目库读取失败。";
 });
+loadLlmStatus();
+$("#budget").addEventListener("input", updateBudgetTier);
+updateBudgetTier();

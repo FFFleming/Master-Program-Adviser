@@ -1,16 +1,8 @@
 # AI 驱动的硕士项目匹配与申请规划系统
 
-这是一个本地 mock 版 AI 应用原型，用来演示如何把硕士项目介绍、课程内容、申请要求和个人背景转化为结构化匹配结果。
+这是一个本地运行的 AI Adviser / Workflow Tool，用来把硕士项目官网内容、课程设置、申请要求和个人背景转成结构化匹配结果。
 
-当前版本不调用真实大模型，先用规则和关键词完成最小闭环：
-
-```text
-项目资料 + 个人背景
--> 课程方向分析
--> 匹配度评分
--> 风险与能力差距
--> 申请准备计划
-```
+它可以作为网页工具使用，也可以作为一个 skill-like 项目展示：读取项目链接或手动正文，整理本地项目库，再根据申请者背景生成匹配分析、风险点和准备计划。
 
 ## 运行
 
@@ -27,12 +19,34 @@ py -m venv .venv
 http://127.0.0.1:8040/
 ```
 
+## 本地项目库
+
+项目库会保存到 `data/programs.json`。首次启动没有该文件时，会创建内置样例；之后通过链接读取或手动正文添加、覆盖的项目，都会写入这个本地 JSON 文件。
+
+`data/` 已写入 `.gitignore`，不会上传到 GitHub。
+
+## DeepSeek API
+
+DeepSeek 是可选增强层。不配置 API key 时，系统会使用本地规则和关键词完成匹配；配置后，可以用于官网正文结构化抽取、项目 summary 和匹配总评。
+
+在项目根目录创建 `.env.local`：
+
+```text
+DEEPSEEK_API_KEY=你的DeepSeek API Key
+DEEPSEEK_BASE_URL=https://api.deepseek.com
+DEEPSEEK_MODEL=deepseek-v4-flash
+```
+
+`.env.local` 已写入 `.gitignore`，不要上传到 GitHub。
+
 ## API
 
 - `GET /health`
+- `GET /api/llm-status`
 - `GET /api/programs`
 - `POST /api/programs`
 - `POST /api/programs/from-url`
+- `POST /api/programs/from-text`
 - `POST /api/match`
 
 ## Skill-like 命令行工具

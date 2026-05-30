@@ -21,7 +21,7 @@ class ProgramOut(ProgramCreate):
 
 
 class ApplicantProfile(BaseModel):
-    major: str = Field(min_length=2, max_length=120)
+    major: str = Field(default="", max_length=120)
     courses: str = Field(default="")
     projects: str = Field(default="")
     skills: str = Field(default="")
@@ -34,6 +34,7 @@ class ApplicantProfile(BaseModel):
 class MatchRequest(BaseModel):
     profile: ApplicantProfile
     program_ids: list[str] = Field(default_factory=list)
+    use_llm: bool = False
 
 
 class ProgramMatch(BaseModel):
@@ -60,6 +61,7 @@ class UrlProgramRequest(BaseModel):
     tuition_level: str = "medium"
     replace_existing: bool = False
     allow_fallback: bool = False
+    use_llm: bool = False
 
 
 class TextProgramRequest(BaseModel):
@@ -70,3 +72,4 @@ class TextProgramRequest(BaseModel):
     source_url: str = ""
     text: str = Field(min_length=30)
     replace_existing: bool = False
+    use_llm: bool = False

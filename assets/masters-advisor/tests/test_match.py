@@ -20,7 +20,7 @@ def test_match_flow() -> None:
                 "language_score": "IELTS 6.5",
                 "target_direction": "AI 应用 数据分析",
                 "region_preference": "UK",
-                "budget_preference": "medium",
+                "budget_preference": "350000",
             }
         },
     )
@@ -28,3 +28,26 @@ def test_match_flow() -> None:
     data = response.json()
     assert data["matches"]
     assert data["matches"][0]["score"] > 50
+
+
+def test_empty_profile_returns_prompt_message() -> None:
+    client = TestClient(app)
+    response = client.post(
+        "/api/match",
+        json={
+            "profile": {
+                "major": "",
+                "courses": "",
+                "projects": "",
+                "skills": "",
+                "language_score": "",
+                "target_direction": "",
+                "region_preference": "",
+                "budget_preference": "",
+            }
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["summary"] == "请输入背景资料"
+    assert data["matches"] == []

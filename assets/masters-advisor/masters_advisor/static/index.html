@@ -25,6 +25,7 @@
 
       <section class="panel">
         <h2>匹配依据</h2>
+        <p id="llm-status" class="muted">正在检查 LLM 状态...</p>
         <div class="basis-grid">
           <article><strong>课程方向</strong><span>把项目课程映射到算法、数据、系统、应用、硬件、商业等标签。</span></article>
           <article><strong>个人背景</strong><span>从专业、课程、项目、技能和目标方向里提取同样的能力标签。</span></article>
@@ -43,7 +44,9 @@
           <label>语言成绩<input id="language" /></label>
           <label>目标方向<input id="target" /></label>
           <label>地区偏好<input id="region" /></label>
-          <label>预算偏好<input id="budget" /></label>
+          <label>预算偏好（人民币 / 年）<input id="budget" type="number" min="0" step="10000" placeholder="例如 350000" /></label>
+          <p id="budget-tier" class="muted compact-note">请输入年度预算，系统会自动判断预算档位。</p>
+          <label class="toggle-row">本次操作启用 DeepSeek 增强 <input id="use-llm" type="checkbox" /></label>
           <button type="submit">生成匹配分析</button>
         </form>
 
@@ -91,6 +94,6 @@
         <div id="programs" class="programs"></div>
       </section>
     </main>
-    <script src="/static/app.js?v=10"></script>
+    <script src="/static/app.js?v=14"></script>
   </body>
 </html>

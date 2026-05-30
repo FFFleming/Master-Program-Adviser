@@ -1,0 +1,10 @@
+.env
+.env.local
+.venv/
+.pytest_cache/
+.cache/
+data/
+__pycache__/
+*.pyc
+*.log
+masters_advisor.egg-info/
