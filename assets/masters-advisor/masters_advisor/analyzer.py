@@ -304,6 +304,25 @@ def classify_match(score: int) -> str:
     return "保底 / 需谨慎"
 
 
+def budget_tier(value: str) -> str:
+    cleaned = value.strip().replace(",", "").replace("，", "")
+    if not cleaned:
+        return ""
+    try:
+        amount = float(cleaned)
+    except ValueError:
+        return normalize(value)
+    if amount <= 0:
+        return ""
+    if amount <= 250000:
+        return "low"
+    if amount <= 400000:
+        return "medium"
+    if amount <= 600000:
+        return "high"
+    return "very_high"
+
+
 def score_program(program: ProgramOut, profile: ApplicantProfile) -> ProgramMatch:
     profile_text = " ".join([profile.major, profile.courses, profile.projects, profile.skills, profile.target_direction])
     profile_tags = set(extract_tags(profile_text))
@@ -340,7 +359,8 @@ def score_program(program: ProgramOut, profile: ApplicantProfile) -> ProgramMatc
         risks.append("数据统计与 SQL 证据不足，申请 Data Science 类项目时需补强。")
     if "law_policy_ethics" in program_tags and "law_policy_ethics" not in profile_tags:
         risks.append("法律、伦理或政策写作背景不足，需要用课程、阅读或文书动机补足。")
-    if program.tuition_level == "high" and "low" in normalize(profile.budget_preference):
+    profile_budget_tier = budget_tier(profile.budget_preference)
+    if program.tuition_level == "high" and profile_budget_tier in {"low", "medium"}:
         risks.append("费用偏好与项目成本可能不匹配。")
     if not risks:
         risks.append("整体风险可控，重点准备项目经历和动机说明。")

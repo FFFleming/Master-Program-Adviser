@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 import httpx
 from pydantic import ValidationError
 
+from .llm import extract_program_with_llm
 from .schemas import ProgramCreate
 
 
@@ -263,7 +264,7 @@ def pick_section(text: str, keywords: list[str], fallback_length: int = 900) -> 
     return cleaned[:1400]
 
 
-def program_from_url(url: str, region: str = "unknown", tuition_level: str = "medium") -> ProgramCreate:
+def program_from_url(url: str, region: str = "unknown", tuition_level: str = "medium", use_llm: bool = False) -> ProgramCreate:
     title, text = fetch_url_text(url)
     if "404" in title.lower() or "page not found" in text[:2000].lower():
         raise httpx.HTTPStatusError("Page content looks like 404", request=httpx.Request("GET", url), response=httpx.Response(404))
@@ -272,7 +273,7 @@ def program_from_url(url: str, region: str = "unknown", tuition_level: str = "me
     courses = pick_section(text, ["course", "module", "curriculum", "structure", "课程", "模块"])
     requirements = pick_section(text, ["requirement", "entry", "admission", "apply", "申请", "要求"])
     career = pick_section(text, ["career", "employment", "graduate", "job", "就业", "职业"], fallback_length=500)
-    return ProgramCreate(
+    heuristic = ProgramCreate(
         school=school,
         name=name,
         region=region,
@@ -281,6 +282,19 @@ def program_from_url(url: str, region: str = "unknown", tuition_level: str = "me
         requirements=requirements,
         career_focus=career[:390],
         source_url=url,
+    )
+    if not use_llm:
+        return heuristic
+    return (
+        extract_program_with_llm(
+            school=heuristic.school,
+            name=heuristic.name,
+            text=text,
+            region=region,
+            tuition_level=tuition_level,
+            source_url=url,
+        )
+        or heuristic
     )
 
 
@@ -291,11 +305,12 @@ def program_from_text(
     region: str = "unknown",
     tuition_level: str = "medium",
     source_url: str = "",
+    use_llm: bool = False,
 ) -> ProgramCreate:
     courses = pick_section(text, ["course", "module", "curriculum", "structure", "课程", "模块"])
     requirements = pick_section(text, ["requirement", "entry", "admission", "apply", "申请", "要求"])
     career = pick_section(text, ["career", "employment", "graduate", "job", "就业", "职业"], fallback_length=500)
-    return ProgramCreate(
+    heuristic = ProgramCreate(
         school=school,
         name=name,
         region=region,
@@ -304,6 +319,19 @@ def program_from_text(
         requirements=requirements,
         career_focus=career[:390],
         source_url=source_url,
+    )
+    if not use_llm:
+        return heuristic
+    return (
+        extract_program_with_llm(
+            school=heuristic.school,
+            name=heuristic.name,
+            text=text,
+            region=region,
+            tuition_level=tuition_level,
+            source_url=source_url,
+        )
+        or heuristic
     )
 
 
@@ -347,9 +375,14 @@ def fallback_program_from_url(
     )
 
 
-def safe_program_from_url(url: str, region: str = "unknown", tuition_level: str = "medium") -> tuple[ProgramCreate, str | None]:
+def safe_program_from_url(
+    url: str,
+    region: str = "unknown",
+    tuition_level: str = "medium",
+    use_llm: bool = False,
+) -> tuple[ProgramCreate, str | None]:
     try:
-        return program_from_url(url, region=region, tuition_level=tuition_level), None
+        return program_from_url(url, region=region, tuition_level=tuition_level, use_llm=use_llm), None
     except ValidationError as exc:
         reason = f"页面内容不足或字段解析失败: {exc.errors()[0]['msg']}"
         return fallback_program_from_url(url, region, tuition_level, reason), reason

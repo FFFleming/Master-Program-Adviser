@@ -1,4 +1,4 @@
-from masters_advisor.analyzer import extract_tags
+from masters_advisor.analyzer import budget_tier, extract_tags
 
 
 def test_extract_tags_uses_weighted_primary_direction() -> None:
@@ -16,3 +16,10 @@ def test_extract_tags_handles_non_computing_programmes() -> None:
     tags = extract_tags(text)
     assert tags[0] == "law_policy_ethics"
     assert "health_life" in tags
+
+
+def test_budget_tier_classifies_rmb_amount() -> None:
+    assert budget_tier("200000") == "low"
+    assert budget_tier("350000") == "medium"
+    assert budget_tier("500000") == "high"
+    assert budget_tier("700000") == "very_high"
